@@ -1,0 +1,123 @@
+services:
+  n8n-editor:
+    # build: ./
+    image: n8nio/n8n:2.2.4
+    container_name: n8n-editor-ftr
+    ports:
+      - 5678:5678
+    volumes:
+      - ./n8n-data:/home/node/.n8n
+    environment:
+      - GENERIC_TIMEZONE=America/Sao_Paulo
+      - TZ=America/Sao_Paulo
+      - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
+      - N8N_RUNNERS_ENABLED=true
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+      - N8N_GIT_NODE_DISABLE_BARE_REPOS=true
+      - N8N_ENCRYPTION_KEY=p9TnPJtMaryAGh3rB2vjyMEs/cVe9DpD
+
+      - N8N_HOST=https://xylographically-gymnospermic-elfriede.ngrok-free.dev
+      - N8N_EDITOR_BASE_URL=https://xylographically-gymnospermic-elfriede.ngrok-free.dev
+      - WEBHOOK_URL=https://xylographically-gymnospermic-elfriede.ngrok-free.dev
+      - N8N_TRUST_PROXY=true
+
+
+      - DB_TYPE=postgresdb
+      - DB_POSTGRESDB_DATABASE=postgres
+      - DB_POSTGRESDB_HOST=postgres
+      - DB_POSTGRESDB_PORT=5432
+      - DB_POSTGRESDB_USER=postgres
+      - DB_POSTGRESDB_PASSWORD=postgres
+      - EXECUTIONS_MODE=queue
+      - QUEUE_BULL_REDIS_HOST=redis
+      - OFFLOAD_MANUAL_EXECUTIONS_TO_WORKERS=true
+
+      - NODE_FUNCTION_ALLOW_BUILTIN=*
+      - NODE_FUNCTION_ALLOW_EXTERNAL=*
+    networks:
+      - n8n-ftr
+    depends_on:
+      - postgres
+      - redis
+    restart: always
+
+  n8n-worker:
+    # build: ./
+    image: n8nio/n8n:2.2.4
+    command: worker
+    ports:
+      - 5679:5678
+    volumes:
+      - ./n8n-data:/home/node/.n8n
+    environment:
+      - GENERIC_TIMEZONE=America/Sao_Paulo
+      - TZ=America/Sao_Paulo
+      - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
+      - N8N_RUNNERS_ENABLED=true
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+      - N8N_GIT_NODE_DISABLE_BARE_REPOS=true
+      - N8N_ENCRYPTION_KEY=p9TnPJtMaryAGh3rB2vjyMEs/cVe9DpD
+
+      - N8N_HOST=${NGROK_URL}
+      - N8N_EDITOR_BASE_URL=${NGROK_URL}
+      - WEBHOOK_URL=${NGROK_URL}
+      - N8N_TRUST_PROXY=true
+      # https://xylographically-gymnospermic-elfriede.ngrok-free.dev
+      - DB_TYPE=postgresdb
+      - DB_POSTGRESDB_DATABASE=postgres
+      - DB_POSTGRESDB_HOST=postgres
+      - DB_POSTGRESDB_PORT=5432
+      - DB_POSTGRESDB_USER=postgres
+      - DB_POSTGRESDB_PASSWORD=postgres
+      - EXECUTIONS_MODE=queue
+      - QUEUE_BULL_REDIS_HOST=redis
+      - OFFLOAD_MANUAL_EXECUTIONS_TO_WORKERS=true
+    networks:
+      - n8n-ftr
+    depends_on:
+      - postgres
+      - redis
+    restart: always
+  
+  postgres:
+    image: ankane/pgvector
+    ports:
+      - 5432:5432
+    volumes:
+      - ./postgres-data:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=postgres
+      - POSTGRES_USER=postgres
+    networks:
+      - n8n-ftr
+    restart: always
+
+  ngrok:
+    image: ngrok/ngrok:latest
+    ports: 
+      - 4040:4040
+    volumes:
+      - ./ngromk.yml:/etc/ngrok.yml
+    command: http --domain=${NGROK_URL_WITHOUT_PROTOCOL} n8n-editor-ftr:5678
+    # xylographically-gymnospermic-elfriede.ngrok-free.dev
+    environment:
+      - NGROK_AUTHTOKEN=${NGROK_AUTHTOKEN}
+    networks:
+      - n8n-ftr
+    depends_on:
+      - n8n-editor
+  
+  redis:
+    image: redis:alpine
+    ports:
+      - 6739:6739
+    volumes:
+      - ./redis-data:/data
+    networks:
+      - n8n-ftr
+    restart: always
+
+networks:
+  n8n-ftr:
+    driver: bridge

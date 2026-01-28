@@ -1,0 +1,282 @@
+{
+  "name": "Final Test",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "acd80dc7-c6ea-4923-9b24-f16d0aa328ba",
+      "name": "Telegram Trigger",
+      "webhookId": "392c3a9f-0d15-42f1-9d27-2f071db795b8",
+      "credentials": {
+        "telegramApi": {
+          "id": "cPXQbnohrty50sRS",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.openweathermap.org/data/2.5/weather",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.queue }}"
+            },
+            {
+              "name": "appid",
+              "value": "95b9bb6859fe8a7ab12a6533c8154ac8"
+            },
+            {
+              "name": "units",
+              "value": "metric"
+            },
+            {
+              "name": "lang",
+              "value": "pt_br"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        416,
+        0
+      ],
+      "id": "cec5f773-c4d8-40ce-af2c-249c4be46f90",
+      "name": "OpenWeather",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.from.id }}",
+        "text": "=🌤️ A temperatura em {{ $json.city_name }}, {{ $json.province }} é de {{ $json.temperature }}°C.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1024,
+        -144
+      ],
+      "id": "605489f1-94c7-4f81-8fe9-592e51d25aaf",
+      "name": "Send a text message",
+      "webhookId": "b789710e-ed88-45bc-8644-bfa784cf296e",
+      "credentials": {
+        "telegramApi": {
+          "id": "cPXQbnohrty50sRS",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "9266693b-e36a-4f99-9268-ca08fefbe267",
+              "leftValue": "={{ $json.cod.toString() }}",
+              "rightValue": "200",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        624,
+        0
+      ],
+      "id": "2beff796-6988-4e45-b4f8-a3e23955b2ce",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ec83f462-840c-4017-86e1-be883f0f4780",
+              "name": "temperature",
+              "value": "={{ Math.round($json.main.temp * 10) /10 }}",
+              "type": "number"
+            },
+            {
+              "id": "5a5863fe-dc3b-43ed-b1ec-b15a6a6f1356",
+              "name": "city_name",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "214d75c8-f7ba-41ce-b9a5-8de32dedc93f",
+              "name": "province",
+              "value": "={{ $('Mapeamento de Dados').item.json.queue.split(',')[1].trim() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        816,
+        -144
+      ],
+      "id": "7c1cb408-4825-4502-8895-83dd4de6effa",
+      "name": "Dados Validados"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ee18e834-dc0d-414b-85d6-632538309f01",
+              "name": "queue",
+              "value": "={{ $json.message.text }},BR",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "c76d8d91-24f8-444b-985d-5e0328a28e15",
+      "name": "Mapeamento de Dados"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.from.id }}",
+        "text": "❌ Cidade não encontrada. Use o formato Cidade,UF (ex.: São Paulo,SP).",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        832,
+        112
+      ],
+      "id": "23e7077a-f1ad-4efe-8bf0-d6ae21468422",
+      "name": "Send a text message1",
+      "webhookId": "e0a42aad-2587-4ae3-b72f-77edc0dc5dfd",
+      "credentials": {
+        "telegramApi": {
+          "id": "cPXQbnohrty50sRS",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Mapeamento de Dados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenWeather": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Dados Validados",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dados Validados": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mapeamento de Dados": {
+      "main": [
+        [
+          {
+            "node": "OpenWeather",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message1": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "943abe46-cb6a-4f83-828e-4f417e09217a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9ea999f0b88630b10e2006cbf65431cf2d5cd3accf998cd296640ee59e972e16"
+  },
+  "id": "Fc6c6IBSWsj_msXbqrQhj",
+  "tags": []
+}
